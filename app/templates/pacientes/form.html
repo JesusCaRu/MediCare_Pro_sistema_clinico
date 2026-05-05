@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ accion }} Paciente{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fa-solid fa-user-injured me-2"></i>{{ accion }} Paciente</h2>
+            <a href="javascript:history.back()" class="btn btn-outline-secondary">
+                <i class="fa-solid fa-arrow-left me-2"></i>Volver
+            </a>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form method="POST">
+                    <h5 class="text-primary border-bottom pb-2 mb-3">Datos Básicos</h5>
+                    <div class="row mb-3">
+                        <div class="col-md-5">
+                            <label for="nombre" class="form-label">Nombre *</label>
+                            <input type="text" class="form-control" id="nombre" name="nombre" value="{{ paciente.nombre if paciente else '' }}" required>
+                        </div>
+                        <div class="col-md-7">
+                            <label for="apellidos" class="form-label">Apellidos *</label>
+                            <input type="text" class="form-control" id="apellidos" name="apellidos" value="{{ paciente.apellidos if paciente else '' }}" required>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label for="dni" class="form-label">DNI / NIE *</label>
+                            <input type="text" class="form-control" id="dni" name="dni" value="{{ paciente.dni if paciente else '' }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="fecha_nacimiento" class="form-label">Fecha de Nacimiento *</label>
+                            <input type="date" class="form-control" id="fecha_nacimiento" name="fecha_nacimiento" value="{{ paciente.fecha_nacimiento if paciente else '' }}" required>
+                        </div>
+                    </div>
+
+                    <h5 class="text-primary border-bottom pb-2 mb-3">Contacto</h5>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="telefono" class="form-label">Teléfono</label>
+                            <input type="tel" class="form-control" id="telefono" name="telefono" value="{{ paciente.telefono if paciente else '' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="email" class="form-label">Correo Electrónico</label>
+                            <input type="email" class="form-control" id="email" name="email" value="{{ paciente.email if paciente else '' }}">
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="direccion" class="form-label">Dirección Completa</label>
+                        <input type="text" class="form-control" id="direccion" name="direccion" value="{{ paciente.direccion if paciente else '' }}">
+                    </div>
+
+                    <h5 class="text-primary border-bottom pb-2 mb-3">Información Médica Relevante</h5>
+                    <div class="mb-4">
+                        <label for="alergias" class="form-label">Alergias Conocidas</label>
+                        <textarea class="form-control" id="alergias" name="alergias" rows="3" placeholder="Dejar en blanco si no se conocen alergias">{{ paciente.alergias if paciente else '' }}</textarea>
+                    </div>
+
+                    <hr>
+                    <div class="text-end">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa-solid fa-save me-2"></i>Guardar Paciente
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

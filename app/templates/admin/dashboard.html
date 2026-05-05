@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Admin{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fa-solid fa-gauge me-2"></i>Dashboard Administrativo</h2>
+</div>
+
+<!-- Tarjetas de estadísticas -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-start border-primary border-4 h-100 py-2 stat-card shadow-sm">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Usuarios Activos</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_usuarios }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fa-solid fa-users fa-2x text-gray-300 text-muted"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-start border-success border-4 h-100 py-2 stat-card shadow-sm">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Pacientes Registrados</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_pacientes }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fa-solid fa-hospital-user fa-2x text-gray-300 text-muted"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-start border-info border-4 h-100 py-2 stat-card shadow-sm">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Citas Hoy</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ citas_hoy }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fa-solid fa-calendar-day fa-2x text-gray-300 text-muted"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-start border-warning border-4 h-100 py-2 stat-card shadow-sm">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Citas Pendientes</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ citas_pendientes }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fa-solid fa-clock fa-2x text-gray-300 text-muted"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Últimas Citas -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                <h6 class="m-0 font-weight-bold text-primary"><i class="fa-regular fa-calendar-check me-2"></i>Últimas Citas Registradas</h6>
+                <a href="{{ url_for('citas.lista') }}" class="btn btn-sm btn-outline-primary">Ver todas</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Fecha/Hora</th>
+                                <th>Paciente</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for cita in ultimas_citas %}
+                            <tr>
+                                <td>{{ cita.fecha_hora.strftime('%d/%m/%Y %H:%M') }}</td>
+                                <td>{{ cita.pac_nombre }} {{ cita.pac_apellidos }}</td>
+                                <td>
+                                    {% if cita.estado == 'PENDIENTE' %}
+                                        <span class="badge bg-warning text-dark">Pendiente</span>
+                                    {% elif cita.estado == 'CONFIRMADA' %}
+                                        <span class="badge bg-primary">Confirmada</span>
+                                    {% elif cita.estado == 'COMPLETADA' %}
+                                        <span class="badge bg-success">Completada</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Cancelada</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="text-center">No hay citas recientes.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Últimos Logs -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                <h6 class="m-0 font-weight-bold text-primary"><i class="fa-solid fa-clipboard-list me-2"></i>Actividad Reciente</h6>
+                <a href="{{ url_for('admin.logs') }}" class="btn btn-sm btn-outline-primary">Ver logs</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Hora</th>
+                                <th>Usuario</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in ultimos_logs %}
+                            <tr>
+                                <td><small>{{ log.timestamp.strftime('%H:%M:%S') }}</small></td>
+                                <td><small>{{ log.usuario_email or 'Sistema' }}</small></td>
+                                <td>
+                                    <small>
+                                        {% if 'LOGIN' in log.accion %}
+                                            <span class="text-success"><i class="fa-solid fa-arrow-right-to-bracket me-1"></i></span>
+                                        {% elif 'LOGOUT' in log.accion %}
+                                            <span class="text-secondary"><i class="fa-solid fa-arrow-right-from-bracket me-1"></i></span>
+                                        {% elif 'CREATE' in log.accion %}
+                                            <span class="text-primary"><i class="fa-solid fa-plus me-1"></i></span>
+                                        {% elif 'UPDATE' in log.accion %}
+                                            <span class="text-warning"><i class="fa-solid fa-pen me-1"></i></span>
+                                        {% elif 'DELETE' in log.accion or 'CANCEL' in log.accion %}
+                                            <span class="text-danger"><i class="fa-solid fa-trash me-1"></i></span>
+                                        {% endif %}
+                                        {{ log.accion }}
+                                    </small>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="text-center">No hay actividad reciente.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

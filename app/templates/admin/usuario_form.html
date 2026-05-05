@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ accion }} Usuario{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fa-solid fa-user-edit me-2"></i>{{ accion }} Usuario</h2>
+            <a href="{{ url_for('admin.usuarios') }}" class="btn btn-outline-secondary">
+                <i class="fa-solid fa-arrow-left me-2"></i>Volver
+            </a>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="nombre" class="form-label">Nombre *</label>
+                            <input type="text" class="form-control" id="nombre" name="nombre" value="{{ usuario.nombre if usuario else '' }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="apellidos" class="form-label">Apellidos *</label>
+                            <input type="text" class="form-control" id="apellidos" name="apellidos" value="{{ usuario.apellidos if usuario else '' }}" required>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="email" class="form-label">Correo Electrónico *</label>
+                            <input type="email" class="form-control" id="email" name="email" value="{{ usuario.email if usuario else '' }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="password" class="form-label">Contraseña {% if not usuario %}*{% endif %}</label>
+                            <input type="password" class="form-control" id="password" name="password" {% if not usuario %}required{% endif %}>
+                            {% if usuario %}
+                            <div class="form-text">Déjalo en blanco para mantener la contraseña actual.</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="rol_id" class="form-label">Rol del Sistema *</label>
+                            <select class="form-select" id="rol_id" name="rol_id" required>
+                                <option value="" disabled {% if not usuario %}selected{% endif %}>Selecciona un rol...</option>
+                                {% for rol in roles %}
+                                <option value="{{ rol.id }}" {% if usuario and usuario.rol_id == rol.id %}selected{% endif %}>
+                                    {{ rol.nombre }} - {{ rol.descripcion }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="foto" class="form-label">Foto de Perfil</label>
+                            <input type="file" class="form-control" id="foto" name="foto" accept=".png,.jpg,.jpeg,.gif">
+                            <div class="form-text">Formatos permitidos: JPG, PNG, GIF. Max 2MB.</div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6 d-flex align-items-center">
+                            <div class="form-check form-switch mt-2">
+                                <input class="form-check-input" type="checkbox" role="switch" id="activo" name="activo" value="1" 
+                                       {% if not usuario or (usuario and usuario.activo) %}checked{% endif %}>
+                                <label class="form-check-label" for="activo">Usuario Activo</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6 text-center">
+                            <div class="mt-2">
+                                {% if usuario and usuario.foto %}
+                                    <img id="fotoPreview" src="{{ url_for('static', filename='uploads/' + usuario.foto) }}" class="avatar-lg" alt="Preview">
+                                {% else %}
+                                    <img id="fotoPreview" src="data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D%22120%22%20height%3D%22120%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%20120%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3Cstyle%20type%3D%22text%2Fcss%22%3E%23holder_18e%20text%20%7B%20fill%3A%23999%3Bfont-weight%3Anormal%3Bfont-family%3Avar(--bs-font-sans-serif)%2C%20sans-serif%3Bfont-size%3A14px%7D%20%3C%2Fstyle%3E%3C%2Fdefs%3E%3Cg%20id%3D%22holder_18e%22%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22%23f0f0f0%22%3E%3C%2Frect%3E%3Cg%3E%3Ctext%20x%3D%2236.5%22%20y%3D%2264.5%22%3EPreview%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E" class="avatar-lg" alt="Preview">
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr>
+                    <div class="text-end">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa-solid fa-save me-2"></i>Guardar Usuario
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

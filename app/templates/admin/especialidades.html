@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Especialidades Médicas{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fa-solid fa-stethoscope me-2"></i>Especialidades Médicas</h2>
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#nuevaEspecialidadModal">
+        <i class="fa-solid fa-plus me-2"></i>Nueva Especialidad
+    </button>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 80px;">ID</th>
+                        <th>Nombre</th>
+                        <th>Descripción</th>
+                        <th style="width: 100px;">Estado</th>
+                        <th class="text-end" style="width: 150px;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for esp in especialidades %}
+                    <tr>
+                        <td>{{ esp.id }}</td>
+                        <td><strong>{{ esp.nombre }}</strong></td>
+                        <td>{{ esp.descripcion or '<span class="text-muted fst-italic">Sin descripción</span>'|safe }}</td>
+                        <td>
+                            {% if esp.activa %}
+                                <span class="badge bg-success">Activa</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Inactiva</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editarEspecialidadModal{{ esp.id }}" title="Editar">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <form action="{{ url_for('admin.especialidad_eliminar', eid=esp.id) }}" method="POST" class="d-inline form-delete">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+
+                    <!-- Modal Editar -->
+                    <div class="modal fade" id="editarEspecialidadModal{{ esp.id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <form action="{{ url_for('admin.especialidad_editar', eid=esp.id) }}" method="POST">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title"><i class="fa-solid fa-pen me-2"></i>Editar Especialidad</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label class="form-label">Nombre *</label>
+                                            <input type="text" class="form-control" name="nombre" value="{{ esp.nombre }}" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Descripción</label>
+                                            <textarea class="form-control" name="descripcion" rows="3">{{ esp.descripcion or '' }}</textarea>
+                                        </div>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" name="activa" value="1" {% if esp.activa %}checked{% endif %}>
+                                            <label class="form-check-label">Especialidad Activa</label>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                        <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center py-4">No hay especialidades registradas.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Nueva Especialidad -->
+<div class="modal fade" id="nuevaEspecialidadModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('admin.especialidad_nueva') }}" method="POST">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fa-solid fa-plus me-2"></i>Nueva Especialidad</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Nombre *</label>
+                        <input type="text" class="form-control" name="nombre" required placeholder="Ej. Cardiología">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Descripción</label>
+                        <textarea class="form-control" name="descripcion" rows="3" placeholder="Descripción breve de la especialidad..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar Especialidad</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
