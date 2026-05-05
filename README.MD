@@ -1,753 +1,156 @@
-# 🏥 MediCare Pro — Sistema de Gestión de Clínica Médica
-### Proyecto Flask + MySQL | RA 3.3 · 3.4 · 3.5
-
-> **INSTRUCCIONES PARA EL AGENTE DE IA**: Este README es una especificación completa. Debes construir TODOS los archivos descritos aquí, exactamente con la estructura, rutas, nombres y lógica indicados. No omitas ninguna sección. Sigue el orden de construcción indicado al final.
-
----
-
-## 📋 Descripción del Proyecto
-
-Aplicación web de gestión para una clínica médica, desarrollada con **Python + Flask** y base de datos **MySQL**. Simula un sistema real de producción con autenticación, roles, CRUD completo, exportación de ficheros y auditoría.
-
-**Tema elegido**: Clínica Médica — *MediCare Pro*
-
-Entidades principales:
-- Usuarios del sistema (médicos, recepcionistas, admin)
-- Pacientes
-- Citas médicas
-- Historiales clínicos
-- Especialidades médicas
-
----
-
-## 🗂️ Estructura de Archivos a Generar
-
-```
-medicare_pro/
-│
-├── app/
-│   ├── __init__.py
-│   ├── config.py
-│   ├── models.py
-│   ├── auth/
-│   │   ├── __init__.py
-│   │   └── routes.py
-│   ├── admin/
-│   │   ├── __init__.py
-│   │   └── routes.py
-│   ├── pacientes/
-│   │   ├── __init__.py
-│   │   └── routes.py
-│   ├── citas/
-│   │   ├── __init__.py
-│   │   └── routes.py
-│   ├── exportar/
-│   │   ├── __init__.py
-│   │   └── routes.py
-│   ├── static/
-│   │   ├── css/
-│   │   │   └── style.css
-│   │   ├── js/
-│   │   │   └── main.js
-│   │   └── uploads/
-│   │       └── .gitkeep
-│   └── templates/
-│       ├── base.html
-│       ├── auth/
-│       │   └── login.html
-│       ├── admin/
-│       │   ├── dashboard.html
-│       │   ├── usuarios.html
-│       │   ├── usuario_form.html
-│       │   └── logs.html
-│       ├── pacientes/
-│       │   ├── lista.html
-│       │   ├── detalle.html
-│       │   └── form.html
-│       └── citas/
-│           ├── lista.html
-│           └── form.html
-│
-├── exports/
-│   └── .gitkeep
-├── run.py
-├── requirements.txt
-├── medicare_pro.sql
-└── DOCUMENTACION.md
-```
-
----
-
-## 🗄️ BASE DE DATOS — Especificación SQL Completa
-
-**Archivo**: `medicare_pro.sql`
-
-Crea la base de datos con el siguiente esquema **exacto**. El archivo SQL debe incluir: DROP IF EXISTS, CREATE DATABASE, USE, todas las tablas con PK/FK, e INSERT de datos de prueba.
-
-### Tablas requeridas:
-
-#### 1. `roles`
-```sql
-CREATE TABLE roles (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  nombre VARCHAR(50) NOT NULL UNIQUE,         -- 'ADMIN', 'MEDICO', 'RECEPCIONISTA'
-  descripcion TEXT,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-```
-
-#### 2. `usuarios`
-```sql
-CREATE TABLE usuarios (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  nombre VARCHAR(100) NOT NULL,
-  apellidos VARCHAR(100) NOT NULL,
-  email VARCHAR(150) NOT NULL UNIQUE,
-  password_hash VARCHAR(255) NOT NULL,        -- bcrypt hash
-  rol_id INT NOT NULL,
-  activo BOOLEAN DEFAULT TRUE,
-  foto VARCHAR(255) DEFAULT NULL,             -- nombre del fichero subido
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY (rol_id) REFERENCES roles(id)
-);
-```
-
-#### 3. `especialidades`
-```sql
-CREATE TABLE especialidades (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  nombre VARCHAR(100) NOT NULL UNIQUE,
-  descripcion TEXT,
-  activa BOOLEAN DEFAULT TRUE
-);
-```
-
-#### 4. `medicos_especialidades` ← tabla intermedia
-```sql
-CREATE TABLE medicos_especialidades (
-  usuario_id INT NOT NULL,
-  especialidad_id INT NOT NULL,
-  PRIMARY KEY (usuario_id, especialidad_id),
-  FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE,
-  FOREIGN KEY (especialidad_id) REFERENCES especialidades(id) ON DELETE CASCADE
-);
-```
-
-#### 5. `pacientes`
-```sql
-CREATE TABLE pacientes (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  nombre VARCHAR(100) NOT NULL,
-  apellidos VARCHAR(100) NOT NULL,
-  dni VARCHAR(20) NOT NULL UNIQUE,
-  fecha_nacimiento DATE NOT NULL,
-  telefono VARCHAR(20),
-  email VARCHAR(150),
-  direccion TEXT,
-  alergias TEXT DEFAULT NULL,
-  created_by INT,                             -- usuario que lo registró
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY (created_by) REFERENCES usuarios(id)
-);
-```
-
-#### 6. `citas`
-```sql
-CREATE TABLE citas (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  paciente_id INT NOT NULL,
-  medico_id INT NOT NULL,
-  especialidad_id INT NOT NULL,
-  fecha_hora DATETIME NOT NULL,
-  motivo TEXT NOT NULL,
-  estado ENUM('PENDIENTE','CONFIRMADA','COMPLETADA','CANCELADA') DEFAULT 'PENDIENTE',
-  notas TEXT DEFAULT NULL,
-  created_by INT,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY (paciente_id) REFERENCES pacientes(id),
-  FOREIGN KEY (medico_id) REFERENCES usuarios(id),
-  FOREIGN KEY (especialidad_id) REFERENCES especialidades(id),
-  FOREIGN KEY (created_by) REFERENCES usuarios(id)
-);
-```
-
-#### 7. `historial_clinico`
-```sql
-CREATE TABLE historial_clinico (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  cita_id INT NOT NULL,
-  paciente_id INT NOT NULL,
-  medico_id INT NOT NULL,
-  diagnostico TEXT NOT NULL,
-  tratamiento TEXT,
-  observaciones TEXT,
-  fecha DATE NOT NULL,
-  FOREIGN KEY (cita_id) REFERENCES citas(id),
-  FOREIGN KEY (paciente_id) REFERENCES pacientes(id),
-  FOREIGN KEY (medico_id) REFERENCES usuarios(id)
-);
-```
-
-#### 8. `audit_log` (mejora opcional)
-```sql
-CREATE TABLE audit_log (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  usuario_id INT,
-  accion VARCHAR(100) NOT NULL,               -- 'CREATE_PACIENTE', 'DELETE_CITA', etc.
-  tabla_afectada VARCHAR(50),
-  registro_id INT,
-  detalle TEXT,
-  ip VARCHAR(45),
-  timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL
-);
-```
-
-### Datos de prueba (INSERT):
-
-```sql
--- Roles
-INSERT INTO roles (nombre, descripcion) VALUES
-  ('ADMIN', 'Administrador con acceso total'),
-  ('MEDICO', 'Médico con acceso a sus pacientes y citas'),
-  ('RECEPCIONISTA', 'Gestión de citas y pacientes');
-
--- Usuarios (contraseñas en bcrypt, contraseña real indicada en comentario)
--- admin@medicare.com → password: Admin1234
--- medico@medicare.com → password: Medico1234
--- recep@medicare.com → password: Recep1234
--- Genera los hashes con: from werkzeug.security import generate_password_hash
-
-INSERT INTO especialidades (nombre, descripcion) VALUES
-  ('Cardiología', 'Enfermedades del corazón'),
-  ('Pediatría', 'Atención médica infantil'),
-  ('Traumatología', 'Lesiones y huesos'),
-  ('Dermatología', 'Enfermedades de la piel'),
-  ('Medicina General', 'Atención primaria');
-
--- Al menos 3 pacientes con datos coherentes
--- Al menos 5 citas con distintos estados
--- Al menos 3 historiales clínicos
--- Al menos 3 registros en audit_log
-```
-
-> **INSTRUCCIÓN AL AGENTE**: Genera los hashes bcrypt reales en el SQL usando Python antes de insertarlos, o bien usa un script auxiliar `seed.py` que haga los INSERT con `generate_password_hash`.
-
----
-
-## ⚙️ CONFIGURACIÓN — `app/config.py`
-
-```python
-import os
-
-class Config:
-    SECRET_KEY = os.environ.get('SECRET_KEY', 'medicare_secret_key_2024_dev')
-    MYSQL_HOST = os.environ.get('MYSQL_HOST', 'localhost')
-    MYSQL_USER = os.environ.get('MYSQL_USER', 'root')
-    MYSQL_PASSWORD = os.environ.get('MYSQL_PASSWORD', '')
-    MYSQL_DB = os.environ.get('MYSQL_DB', 'medicare_pro')
-    MYSQL_CURSORCLASS = 'DictCursor'
-    UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'uploads')
-    MAX_CONTENT_LENGTH = 2 * 1024 * 1024  # 2MB máximo
-    ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
-    EXPORT_FOLDER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'exports')
-```
-
----
-
-## 🏗️ INICIALIZACIÓN — `app/__init__.py`
-
-```python
-from flask import Flask
-from flask_mysqldb import MySQL
-from .config import Config
-import os
-
-mysql = MySQL()
-
-def create_app():
-    app = Flask(__name__)
-    app.config.from_object(Config)
-
-    mysql.init_app(app)
-
-    # Crear carpetas si no existen
-    os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-    os.makedirs(app.config['EXPORT_FOLDER'], exist_ok=True)
-
-    # Registrar blueprints
-    from .auth.routes import auth_bp
-    from .admin.routes import admin_bp
-    from .pacientes.routes import pacientes_bp
-    from .citas.routes import citas_bp
-    from .exportar.routes import exportar_bp
-
-    app.register_blueprint(auth_bp)
-    app.register_blueprint(admin_bp, url_prefix='/admin')
-    app.register_blueprint(pacientes_bp, url_prefix='/pacientes')
-    app.register_blueprint(citas_bp, url_prefix='/citas')
-    app.register_blueprint(exportar_bp, url_prefix='/exportar')
-
-    return app
-```
-
----
-
-## 🔐 AUTENTICACIÓN — `app/auth/routes.py`
-
-Implementa las siguientes rutas en el blueprint `auth_bp`:
-
-### `GET /` y `GET /login`
-- Redirige a dashboard si ya hay sesión activa
-- Muestra formulario de login
-
-### `POST /login`
-- Lee `email` y `password` del formulario
-- Busca usuario en BD por email donde `activo = TRUE`
-- Verifica contraseña con `check_password_hash`
-- Si válido: guarda en `session`: `user_id`, `user_nombre`, `user_email`, `user_rol`, `user_rol_id`
-- Registra en `audit_log`: acción `'LOGIN'`
-- Redirige según rol: ADMIN → `/admin/dashboard`, otros → `/pacientes/`
-- Si inválido: flash error, redirige a login
-
-### `GET /logout`
-- Limpia session
-- Registra `'LOGOUT'` en audit_log
-- Redirige a login
-
-### Decoradores de protección (en `app/auth/routes.py` o archivo utils):
-
-```python
-from functools import wraps
-from flask import session, redirect, url_for, flash, abort
-
-def login_required(f):
-    @wraps(f)
-    def decorated(*args, **kwargs):
-        if 'user_id' not in session:
-            flash('Debes iniciar sesión', 'warning')
-            return redirect(url_for('auth.login'))
-        return f(*args, **kwargs)
-    return decorated
-
-def admin_required(f):
-    @wraps(f)
-    def decorated(*args, **kwargs):
-        if 'user_id' not in session:
-            return redirect(url_for('auth.login'))
-        if session.get('user_rol') != 'ADMIN':
-            abort(403)
-        return f(*args, **kwargs)
-    return decorated
-```
-
----
-
-## 👑 MÓDULO ADMIN — `app/admin/routes.py`
-
-Blueprint: `admin_bp`, prefijo: `/admin`
-**Todas las rutas requieren `@admin_required`**
-
-### Rutas a implementar:
-
-| Método | Ruta | Descripción |
-|--------|------|-------------|
-| GET | `/admin/dashboard` | Stats: total usuarios, pacientes, citas hoy, citas pendientes |
-| GET | `/admin/usuarios` | Lista todos los usuarios con su rol |
-| GET | `/admin/usuarios/nuevo` | Formulario crear usuario |
-| POST | `/admin/usuarios/nuevo` | Crea usuario (hash password con bcrypt) |
-| GET | `/admin/usuarios/<id>/editar` | Formulario editar usuario |
-| POST | `/admin/usuarios/<id>/editar` | Actualiza usuario (si password vacío, no cambia) |
-| POST | `/admin/usuarios/<id>/eliminar` | Elimina usuario (no puede eliminarse a sí mismo) |
-| GET | `/admin/logs` | Lista audit_log con paginación (20 por página) |
-| GET | `/admin/especialidades` | CRUD de especialidades |
-| POST | `/admin/especialidades/nuevo` | Crear especialidad |
-| POST | `/admin/especialidades/<id>/editar` | Editar especialidad |
-| POST | `/admin/especialidades/<id>/eliminar` | Eliminar si no tiene citas |
-
-**Lógica de subida de foto de perfil**:
-- Campo `foto` en formulario de usuario (input file)
-- Valida extensión con `allowed_extensions()`
-- Guarda con nombre seguro: `secure_filename()` + uuid4
-- Guarda ruta relativa en BD
-- Si no se sube foto, mantiene la anterior
-
-**Registra en audit_log** cada CREATE, UPDATE, DELETE.
-
----
-
-## 🏥 MÓDULO PACIENTES — `app/pacientes/routes.py`
-
-Blueprint: `pacientes_bp`, prefijo: `/pacientes`
-**Todas las rutas requieren `@login_required`**
-
-### Rutas:
-
-| Método | Ruta | ADMIN | MEDICO | RECEPCIONISTA |
-|--------|------|-------|--------|---------------|
-| GET | `/pacientes/` | Todos | Sus pacientes (citas suyas) | Todos |
-| GET | `/pacientes/<id>` | ✅ | ✅ (solo sus pacientes) | ✅ |
-| GET/POST | `/pacientes/nuevo` | ✅ | ❌ (403) | ✅ |
-| GET/POST | `/pacientes/<id>/editar` | ✅ | ❌ | ✅ |
-| POST | `/pacientes/<id>/eliminar` | ✅ | ❌ | ❌ |
-
-**Reglas de negocio**:
-- MEDICO solo ve pacientes que tienen citas asignadas a él
-- RECEPCIONISTA puede crear y editar, no eliminar
-- Al crear paciente, `created_by` = `session['user_id']`
-- Validar que DNI sea único antes de insertar
-- La vista detalle muestra el historial clínico del paciente
-
----
-
-## 📅 MÓDULO CITAS — `app/citas/routes.py`
-
-Blueprint: `citas_bp`, prefijo: `/citas`
-**Todas las rutas requieren `@login_required`**
-
-### Rutas:
-
-| Método | Ruta | Descripción |
-|--------|------|-------------|
-| GET | `/citas/` | Lista citas (ADMIN/RECEP: todas; MEDICO: las suyas) |
-| GET/POST | `/citas/nueva` | Crear cita (ADMIN y RECEPCIONISTA) |
-| GET/POST | `/citas/<id>/editar` | Editar cita |
-| POST | `/citas/<id>/cancelar` | Cambiar estado a CANCELADA |
-| POST | `/citas/<id>/completar` | Cambiar a COMPLETADA + crear historial |
-| GET/POST | `/citas/<id>/historial` | Ver/crear registro de historial clínico |
-
-**Lógica especial `completar`**:
-- Cambia estado de cita a COMPLETADA
-- Redirige a formulario de historial clínico
-- El formulario pide: diagnóstico, tratamiento, observaciones
-- Inserta en `historial_clinico`
-
----
-
-## 📤 MÓDULO EXPORTAR — `app/exportar/routes.py`
-
-Blueprint: `exportar_bp`, prefijo: `/exportar`
-**Requiere `@login_required`**
-
-### Rutas:
-
-#### `GET /exportar/pacientes/txt`
-- Exporta todos los pacientes (o los del médico si rol MEDICO)
-- Formato TXT:
-```
-=== LISTADO DE PACIENTES - MediCare Pro ===
-Fecha de exportación: 2024-01-15 10:30:00
-Total de registros: 3
-============================================
-
-[1] GARCÍA LÓPEZ, María
-    DNI: 12345678A
-    Fecha de nacimiento: 1985-03-22
-    Teléfono: 666-123-456
-    Email: maria@email.com
-    Alergias: Penicilina
-    Registrado el: 2024-01-10
-
-[2] ...
-```
-- Guarda archivo en `exports/pacientes_YYYYMMDD_HHMMSS.txt`
-- Retorna como descarga con `send_file()`, `as_attachment=True`
-
-#### `GET /exportar/pacientes/json`
-- Mismo conjunto de datos en JSON
-- Estructura:
-```json
-{
-  "exportado_en": "2024-01-15T10:30:00",
-  "exportado_por": "admin@medicare.com",
-  "total": 3,
-  "pacientes": [
-    {
-      "id": 1,
-      "nombre": "María",
-      "apellidos": "García López",
-      "dni": "12345678A",
-      "fecha_nacimiento": "1985-03-22",
-      "telefono": "666-123-456",
-      "email": "maria@email.com",
-      "alergias": "Penicilina"
-    }
-  ]
-}
-```
-- Guarda en `exports/pacientes_YYYYMMDD_HHMMSS.json`
-- Retorna como descarga
-
-#### `GET /exportar/citas/txt`
-- Exporta citas del sistema (filtradas por rol)
-- Formato similar al de pacientes, incluyendo: fecha, paciente, médico, estado, motivo
-
-#### `GET /exportar/citas/json`
-- Mismo contenido en JSON
-
----
-
-## 🎨 TEMPLATES HTML
-
-### `templates/base.html`
-- Navbar con: logo "MediCare Pro", menú de navegación
-- Menú según rol:
-  - ADMIN: Dashboard Admin | Pacientes | Citas | Usuarios | Logs | Exportar
-  - MEDICO: Mis Pacientes | Mis Citas | Exportar
-  - RECEPCIONISTA: Pacientes | Citas | Exportar
-- Footer con nombre del usuario logado y rol
-- Flash messages estilizados
-- Bootstrap 5 desde CDN
-- Icono de usuario con foto de perfil en navbar
-
-### `templates/auth/login.html`
-- Formulario centrado con logo
-- Campos: email, password
-- Botón "Iniciar Sesión"
-- Mensajes de error con flash
-- Diseño limpio tipo panel médico (colores: azul/blanco)
-
-### `templates/admin/dashboard.html`
-- 4 tarjetas de estadísticas: Total Usuarios, Total Pacientes, Citas Hoy, Pendientes
-- Tabla de últimas 5 citas
-- Tabla de últimas 5 acciones en audit_log
-
-### `templates/admin/usuarios.html`
-- Tabla con: ID, Nombre, Email, Rol, Estado (badge), Foto, Acciones
-- Botones: Editar, Eliminar (con confirmación JS)
-- Botón "Nuevo Usuario"
-
-### `templates/admin/usuario_form.html`
-- Campos: nombre, apellidos, email, password (opcional en edición), rol (select), activo (checkbox), foto (file)
-- Preview de foto si existe
-
-### `templates/pacientes/lista.html`
-- Buscador por nombre/DNI (filtro en JavaScript sobre la tabla)
-- Tabla: Nombre, DNI, Teléfono, Email, Acciones
-- Botones según rol
-
-### `templates/pacientes/detalle.html`
-- Datos completos del paciente
-- Sección "Historial Clínico" con tabla de visitas
-- Sección "Próximas Citas"
-- Botones de acción según rol
-
-### `templates/pacientes/form.html`
-- Campos: nombre, apellidos, dni, fecha_nacimiento, telefono, email, direccion, alergias
-
-### `templates/citas/lista.html`
-- Filtros: estado, médico, fecha (formulario GET)
-- Tabla: Fecha/Hora, Paciente, Médico, Especialidad, Estado (badge de color), Acciones
-
-### `templates/citas/form.html`
-- Select de paciente (buscar/filtrar)
-- Select de médico (solo usuarios con rol MEDICO)
-- Select de especialidad
-- Datetime local para fecha/hora
-- Textarea para motivo
-- Select de estado (en edición)
-
----
-
-## 📦 DEPENDENCIAS — `requirements.txt`
-
-```
-Flask==3.0.0
-Flask-MySQLdb==1.0.1
-Werkzeug==3.0.1
-mysqlclient==2.2.0
-```
-
----
-
-## 🚀 PUNTO DE ENTRADA — `run.py`
-
-```python
-from app import create_app
-
-app = create_app()
-
-if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
-```
-
----
-
-## 📝 MODELOS HELPER — `app/models.py`
-
-No uses ORM. Usa funciones helper que ejecuten SQL directo con `flask_mysqldb`. Implementa al menos:
-
-```python
-from app import mysql
-
-def get_db():
-    """Retorna cursor DictCursor"""
-    ...
-
-def log_accion(usuario_id, accion, tabla=None, registro_id=None, detalle=None, ip=None):
-    """Inserta registro en audit_log"""
-    ...
-
-def get_usuario_by_id(user_id):
-    """Retorna dict del usuario o None"""
-    ...
-
-def get_paciente_by_id(paciente_id):
-    ...
-
-def get_citas_by_medico(medico_id):
-    ...
-```
-
----
-
-## 🔒 SEGURIDAD OBLIGATORIA
-
-Implementa estas medidas **en Flask, no solo en HTML**:
-
-1. **Verificación de rol en cada ruta** con decoradores, no confiar en el template
-2. **CSRF básico**: verifica que POST vengan del mismo origen (o usa Flask-WTF si se prefiere)
-3. **Sanitización**: nunca formatear SQL con f-strings; usar siempre `%s` con parámetros
-4. **Sesión segura**: `SECRET_KEY` robusto, `session.permanent = False`
-5. **Control de acceso a recursos**: un MEDICO no puede ver `/pacientes/<id>` de un paciente que no es suyo → retorna 403
-
----
-
-## 📊 DOCUMENTACIÓN — `DOCUMENTACION.md`
-
-Genera este archivo con las siguientes secciones:
-
-```markdown
 # Documentación Técnica — MediCare Pro
 
 ## 1. Análisis del Sistema
-- Descripción del problema
-- Actores del sistema (Admin, Médico, Recepcionista)
-- Casos de uso principales
+
+### Descripción del problema
+El sistema MediCare Pro nace de la necesidad de digitalizar y centralizar la gestión de una clínica médica. Las clínicas modernas requieren sistemas fiables para manejar la información de pacientes, el agendamiento de citas, y los historiales clínicos de manera segura y eficiente, garantizando que el personal acceda únicamente a la información que le corresponde.
+
+### Actores del sistema
+*   **Admin**: Tiene acceso total al sistema. Es el encargado de gestionar (crear, editar, eliminar) las cuentas de los usuarios (médicos y recepcionistas), acceder al log de auditoría del sistema para revisar la actividad, y gestionar las especialidades y otras tablas maestras.
+*   **Médico**: Es el usuario principal del sistema desde el punto de vista clínico. Solo tiene acceso a los datos de los pacientes que tienen citas programadas con él, y puede visualizar y gestionar únicamente sus propias citas. Es el único perfil (junto con el admin en casos excepcionales) que debe poder completar citas añadiendo el registro al historial clínico.
+*   **Recepcionista**: Encargado de la atención al público. Puede crear y editar pacientes y agendar o cancelar citas médicas, asignando pacientes a los médicos correspondientes. Por seguridad, no tiene permisos para eliminar pacientes o registros.
+
+### Casos de uso principales
+*   Autenticación de usuarios según su rol.
+*   Gestión de la base de pacientes (Alta, Modificación, Visualización).
+*   Programación y control de citas médicas.
+*   Registro de historiales clínicos vinculados a citas completadas.
+*   Auditoría de las acciones realizadas en el sistema (trazabilidad).
+*   Exportación de datos de citas y pacientes en formatos TXT y JSON para reporting.
 
 ## 2. Diseño de la Base de Datos
-- Diagrama entidad-relación (en texto/ASCII)
-- Descripción de cada tabla
-- Justificación de las relaciones
-- Descripción de claves foráneas y cardinalidades
+
+### Diagrama entidad-relación
+
+```text
++----------------+       +-------------------------+       +-------------------+
+|     roles      |       |  medicos_especialidades |       |  especialidades   |
++----------------+       +-------------------------+       +-------------------+
+| id (PK)        |1     N| usuario_id (PK, FK)     |N     1| id (PK)           |
+| nombre         |<------| especialidad_id (PK, FK)|------>| nombre            |
+| descripcion    |       +-------------------------+       | descripcion       |
++----------------+                                         | activa            |
+                                                           +-------------------+
+                                                                     ^
+                                                                     | 1
++----------------+                                         +-------------------+
+|   usuarios     |1                                       N|       citas       |
++----------------+---------------------------------------->+-------------------+
+| id (PK)        |                                         | id (PK)           |
+| rol_id (FK)    |1                                       N| paciente_id (FK)  |
+| nombre         |---------------------------------------->| medico_id (FK)    |
+| apellidos      |                                         | especialidad_id(FK)
+| email          |1                                       N| fecha_hora        |
+| password_hash  |--------------+                          | motivo            |
+| activo         |              |                          | estado            |
+| foto           |              |                          | created_by (FK)   |
++----------------+              v                          +-------------------+
+                               +-------------------+                 | 1
+                               |    audit_log      |                 |
++----------------+             +-------------------+                 |
+|   pacientes    |1           N| id (PK)           |                 v N
++----------------+------------>| usuario_id (FK)   |       +-------------------+
+| id (PK)        |             | accion            |      N| historial_clinico |
+| dni            |             | tabla_afectada    |   +-->+-------------------+
+| nombre         |             | registro_id       |   |   | id (PK)           |
+| apellidos      |             | detalle           |   |   | cita_id (FK)      |
+| telefono       |             | ip                |   |   | paciente_id (FK)  |
+| email          |             | timestamp         |   |   | medico_id (FK)    |
+| direccion      |             +-------------------+   |   | diagnostico       |
+| alergias       |                                     |   | tratamiento       |
+| created_by (FK)|1                                   N|   | observaciones     |
++----------------+-------------------------------------+   | fecha             |
+                                                           +-------------------+
+```
+
+### Descripción de cada tabla
+*   **roles**: Almacena los perfiles del sistema (ADMIN, MEDICO, RECEPCIONISTA).
+*   **usuarios**: Personal de la clínica que accede al sistema. Las contraseñas se almacenan cifradas.
+*   **especialidades**: Catálogo de ramas de la medicina.
+*   **medicos_especialidades**: Relaciona qué médicos atienden qué especialidades (N:M).
+*   **pacientes**: Datos demográficos y de contacto de las personas atendidas.
+*   **citas**: Registro de agendamiento entre un paciente y un médico para una especialidad en un momento concreto.
+*   **historial_clinico**: Datos médicos resultantes de una cita completada.
+*   **audit_log**: Tabla de trazabilidad que registra las acciones importantes (LOGIN, CREATE, UPDATE, DELETE) para auditoría de seguridad.
+
+### Justificación de las relaciones
+Se ha utilizado un esquema relacional normalizado (3FN) para evitar duplicidad de datos y mantener la integridad referencial. El uso de la tabla intermedia `medicos_especialidades` permite que un médico atienda múltiples especialidades. Todas las entidades principales guardan una relación con el usuario que las creó (created_by) o un log de auditoría para fines de trazabilidad.
 
 ## 3. Sistema de Login y Roles
-- Flujo de autenticación paso a paso
-- Tabla de usuarios del sistema con credenciales de prueba
-- Tabla de permisos por rol
-- Implementación de bcrypt
 
-## 4. CRUD — Descripción por Módulo
-- Pacientes: rutas, validaciones, restricciones por rol
-- Citas: flujo completo desde creación hasta historial
-- Usuarios: gestión administrativa
-- Especialidades: mantenimiento
+### Flujo de autenticación
+1. El usuario envía sus credenciales (email y password) mediante POST.
+2. Se busca en la base de datos el registro que coincida con el email y tenga el campo `activo = TRUE`.
+3. Si el usuario existe, se utiliza la función `check_password_hash` de `werkzeug.security` para comparar la contraseña plana introducida con el hash bcrypt / scrypt almacenado.
+4. Si coincide, se inicializa la sesión en Flask guardando la ID, nombre, email y rol del usuario, y se registra un evento `LOGIN` en el `audit_log`.
+5. El sistema redirige al usuario a su panel correspondiente basándose en su rol.
 
-## 5. Exportación de Ficheros
-- Formato TXT: estructura y ejemplo
-- Formato JSON: estructura y ejemplo
-- Implementación técnica con send_file()
-
-## 6. Auditoría (Mejora Opcional)
-- Qué acciones se registran
-- Estructura de audit_log
-- Vista de logs en panel admin
-
-## 7. Pruebas Realizadas
-- Prueba de login correcto/incorrecto
-- Prueba de acceso denegado (403)
-- Prueba de CRUD completo
-- Prueba de exportación
-- Errores encontrados y solución
-
-## 8. Instrucciones de Instalación
-- Requisitos previos
-- Pasos de instalación
-- Configuración de base de datos
-- Ejecución
-```
-
----
-
-## 🛠️ INSTRUCCIONES DE INSTALACIÓN (para el README final)
-
-```bash
-# 1. Clonar/descomprimir el proyecto
-cd medicare_pro
-
-# 2. Crear entorno virtual
-python -m venv venv
-source venv/bin/activate        # Linux/Mac
-venv\Scripts\activate           # Windows
-
-# 3. Instalar dependencias
-pip install -r requirements.txt
-
-# 4. Crear la base de datos en MySQL
-mysql -u root -p < medicare_pro.sql
-
-# 5. (Opcional) Ajustar credenciales en app/config.py
-
-# 6. Ejecutar la aplicación
-python run.py
-```
-
-**Credenciales de prueba:**
-
+### Credenciales de prueba
 | Usuario | Email | Contraseña | Rol |
 |---------|-------|-----------|-----|
 | Admin Sistema | admin@medicare.com | Admin1234 | ADMIN |
-| Dr. García | medico@medicare.com | Medico1234 | MEDICO |
-| Recepción | recep@medicare.com | Recep1234 | RECEPCIONISTA |
+| Dr. Juan García | medico@medicare.com | Medico1234 | MEDICO |
+| María Recepción | recep@medicare.com | Recep1234 | RECEPCIONISTA |
 
-**URL de acceso**: `http://localhost:5000`
+### Tabla de permisos
+| Acción | ADMIN | MEDICO | RECEPCIONISTA |
+|--------|-------|--------|---------------|
+| Login / Logout | ✅ | ✅ | ✅ |
+| Gestión Usuarios | ✅ | ❌ | ❌ |
+| Gestión Especialidades | ✅ | ❌ | ❌ |
+| Ver Logs Auditoría | ✅ | ❌ | ❌ |
+| Ver Todos Pacientes | ✅ | ❌ (Solo suyos)| ✅ |
+| Crear/Editar Paciente | ✅ | ❌ | ✅ |
+| Eliminar Paciente | ✅ | ❌ | ❌ |
+| Ver Todas Citas | ✅ | ❌ (Solo suyas) | ✅ |
+| Crear Citas | ✅ | ❌ | ✅ |
+| Cancelar Citas | ✅ | ❌ | ✅ |
+| Completar Citas | ✅ | ✅ | ❌ |
 
----
+## 4. CRUD — Descripción por Módulo
 
-## 📋 ORDEN DE CONSTRUCCIÓN PARA EL AGENTE DE IA
+### Pacientes
+*   **Rutas**: `/pacientes/`, `/pacientes/<id>`, `/pacientes/nuevo`, `/pacientes/<id>/editar`, `/pacientes/<id>/eliminar`.
+*   **Validaciones**: Se requiere que el DNI sea único en todo el sistema. Si se intenta crear o editar un paciente introduciendo un DNI ya existente, la base de datos es validada previamente y se muestra un mensaje de error tipo flash.
+*   **Restricciones**: Los médicos tienen una query específica que cruza la tabla de citas con la de pacientes para que solo puedan visualizar a los pacientes que tienen al menos una cita asignada a ellos.
 
-Sigue este orden exacto:
+### Citas
+*   **Flujo Completo**: El proceso comienza con la creación de la cita por parte del ADMIN o RECEPCIONISTA, seleccionando paciente, médico, especialidad, fecha y motivo. La cita nace en estado `PENDIENTE`. Desde la lista, se puede editar o cancelar. El Médico (o Admin) tiene la opción de marcar la cita como `COMPLETADA`, lo cual cambia el estado y redirige al formulario de historial clínico donde debe introducir el diagnóstico, y opcionalmente el tratamiento y observaciones.
 
-1. **`requirements.txt`** — dependencias
-2. **`medicare_pro.sql`** — base de datos completa con datos de prueba y hashes reales
-3. **`run.py`** — punto de entrada
-4. **`app/config.py`** — configuración
-5. **`app/__init__.py`** — factory y extensiones
-6. **`app/models.py`** — helpers de BD
-7. **`app/auth/__init__.py`** y **`app/auth/routes.py`** — login/logout/decoradores
-8. **`app/admin/__init__.py`** y **`app/admin/routes.py`** — panel admin
-9. **`app/pacientes/__init__.py`** y **`app/pacientes/routes.py`**
-10. **`app/citas/__init__.py`** y **`app/citas/routes.py`**
-11. **`app/exportar/__init__.py`** y **`app/exportar/routes.py`**
-12. **`app/static/css/style.css`** — estilos personalizados sobre Bootstrap 5
-13. **`app/static/js/main.js`** — confirmaciones de borrado, filtro de tabla, preview foto
-14. **`app/templates/base.html`** — layout base con navbar y flash
-15. **Todos los templates** en el orden de los módulos
-16. **`DOCUMENTACION.md`** — documentación técnica completa
+### Usuarios
+*   Solo accesible por ADMIN. Permite la creación, modificación, desactivación y eliminación (lógica mediante `activo` o borrado real si no viola FK) de cuentas de personal de la clínica. Incluye subida de foto de perfil con sanitización de nombre mediante `secure_filename`.
 
----
+## 5. Exportación de Ficheros
 
-## ✅ CHECKLIST DE VERIFICACIÓN FINAL
+*   **Implementación técnica**: Se utiliza la función `send_file(..., as_attachment=True)` de Flask.
+*   **Formato TXT**: Se genera un fichero de texto plano iterando sobre los datos, añadiendo cabeceras, saltos de línea e indentaciones para facilitar la lectura humana de listados de pacientes y citas.
+*   **Formato JSON**: Se extraen los datos como diccionarios, y se utiliza `json.dump` junto a un codificador personalizado (`CustomJSONEncoder`) para transformar correctamente los objetos `datetime` o `date` de MySQL a formato ISO 8601 en el documento final.
 
-Antes de entregar, verifica:
+## 6. Auditoría
 
-- [ ] `medicare_pro.sql` ejecuta sin errores en MySQL limpio
-- [ ] Login funciona con las 3 cuentas de prueba
-- [ ] ADMIN puede hacer CRUD de usuarios
-- [ ] MEDICO no puede acceder a `/admin/*` (retorna 403)
-- [ ] RECEPCIONISTA no puede eliminar pacientes (retorna 403)
-- [ ] Exportación TXT descarga archivo correctamente
-- [ ] Exportación JSON descarga archivo correctamente
-- [ ] Audit log registra: login, logout, crear paciente, editar paciente, crear cita, cancelar cita
-- [ ] Subida de foto de usuario funciona
-- [ ] Contraseñas guardadas como hash bcrypt (nunca en texto plano)
-- [ ] No hay SQL injection posible (uso de parámetros `%s`)
-- [ ] ZIP final contiene: carpeta del proyecto + `medicare_pro.sql` + `DOCUMENTACION.md`
+*   **Qué se registra**: El sistema intercepta y guarda en la tabla `audit_log` cada vez que ocurre un LOGIN, LOGOUT, CREATE, UPDATE, DELETE, CANCEL o COMPLETE.
+*   **Estructura**: Almacena el `usuario_id` que ejecutó la acción, el nombre de la `accion`, la `tabla_afectada`, el `registro_id` si aplica, una descripción de `detalle` legible, la `ip` desde la que se solicitó (`request.remote_addr`) y el timestamp.
+*   **Vista**: Existe un panel en el Dashboard y en una vista dedicada paginada (`/admin/logs`) que permite a los administradores trazar los eventos de seguridad del sistema.
 
----
+## 7. Pruebas Realizadas
 
-*Proyecto para módulo de Bases de Datos — RA 3.3 · 3.4 · 3.5*
-*Tema: Sistema de Gestión de Clínica Médica — MediCare Pro*
+*   **Autenticación**: Validación exitosa del ingreso con contraseñas correctas. Validación de denegación de acceso y mensajes de error con contraseñas o emails inválidos. Redirección correcta basada en rol tras el login.
+*   **Control de Acceso (403)**: Se ha intentado acceder a `/admin/dashboard` estando logueado como Médico, resultando exitosamente en un error 403. Igualmente, un médico no puede ver detalles (`/pacientes/X`) de pacientes que no sean suyos.
+*   **CRUD**: Pruebas completas de creación, lectura, actualización y eliminación. La validación del DNI funciona y lanza advertencias al detectar duplicados. La subida de imagen de perfil de usuarios renombra el fichero y lo guarda en la carpeta estática adecuadamente.
+*   **Exportación**: Ambos formatos (TXT y JSON) descargan correctamente archivos con los nombres correspondientes.
+
+## 8. Instrucciones de Instalación
+
+1.  **Requisitos**: Python 3.9 o superior, MySQL Server instalado y ejecutándose.
+2.  **Preparar BD**:
+    *   Ejecutar en MySQL: `mysql -u root -p < medicare_pro.sql`
+    *   El archivo SQL ya incluye un DROP de la base de datos anterior, crea las tablas y genera los datos semilla de prueba junto con las contraseñas reales hashadas.
+3.  **Entorno y Dependencias**:
+    *   `python -m venv venv`
+    *   `venv\Scripts\activate` (En Windows)
+    *   `pip install -r requirements.txt`
+4.  **Configuración**:
+    *   En `app/config.py`, ajustar `MYSQL_USER`, `MYSQL_PASSWORD`, y `MYSQL_HOST` si difieren de las credenciales de tu sistema local.
+5.  **Ejecución**:
+    *   `python run.py`
+    *   Acceder a `http://localhost:5000` en el navegador web.
