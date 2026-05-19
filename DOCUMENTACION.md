@@ -44,7 +44,7 @@ Registro de actividad del sistema para trazabilidad y seguridad.
 
 ![Log de auditoría](imagenes/logs.png)
 
----
+--
 
 ## 1. Análisis del Sistema
 
