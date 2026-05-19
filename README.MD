@@ -67,46 +67,7 @@ El sistema MediCare Pro nace de la necesidad de digitalizar y centralizar la ges
 
 ### Diagrama entidad-relación
 
-```text
-+----------------+       +-------------------------+       +-------------------+
-|     roles      |       |  medicos_especialidades |       |  especialidades   |
-+----------------+       +-------------------------+       +-------------------+
-| id (PK)        |1     N| usuario_id (PK, FK)     |N     1| id (PK)           |
-| nombre         |<------| especialidad_id (PK, FK)|------>| nombre            |
-| descripcion    |       +-------------------------+       | descripcion       |
-+----------------+                                         | activa            |
-                                                           +-------------------+
-                                                                     ^
-                                                                     | 1
-+----------------+                                         +-------------------+
-|   usuarios     |1                                       N|       citas       |
-+----------------+---------------------------------------->+-------------------+
-| id (PK)        |                                         | id (PK)           |
-| rol_id (FK)    |1                                       N| paciente_id (FK)  |
-| nombre         |---------------------------------------->| medico_id (FK)    |
-| apellidos      |                                         | especialidad_id(FK)
-| email          |1                                       N| fecha_hora        |
-| password_hash  |--------------+                          | motivo            |
-| activo         |              |                          | estado            |
-| foto           |              |                          | created_by (FK)   |
-+----------------+              v                          +-------------------+
-                               +-------------------+                 | 1
-                               |    audit_log      |                 |
-+----------------+             +-------------------+                 |
-|   pacientes    |1           N| id (PK)           |                 v N
-+----------------+------------>| usuario_id (FK)   |       +-------------------+
-| id (PK)        |             | accion            |      N| historial_clinico |
-| dni            |             | tabla_afectada    |   +-->+-------------------+
-| nombre         |             | registro_id       |   |   | id (PK)           |
-| apellidos      |             | detalle           |   |   | cita_id (FK)      |
-| telefono       |             | ip                |   |   | paciente_id (FK)  |
-| email          |             | timestamp         |   |   | medico_id (FK)    |
-| direccion      |             +-------------------+   |   | diagnostico       |
-| alergias       |                                     |   | tratamiento       |
-| created_by (FK)|1                                   N|   | observaciones     |
-+----------------+-------------------------------------+   | fecha             |
-                                                           +-------------------+
-```
+![Diagrama Entidad Relación](imagenes/diagrama%20entidad-relacion.png)
 
 ### Descripción de cada tabla
 
