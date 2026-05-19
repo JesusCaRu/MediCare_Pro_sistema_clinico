@@ -1,5 +1,9 @@
 # MediCare Pro — Documentación Técnica
 
+<p align="center">
+  <img src="imagenes/logoj.png" alt="MediCare Pro Logo" width="150" style="border-radius: 8px;">
+</p>
+
 > **Sistema de Gestión Clínica** · Versión 1.0  
 > Plataforma web para la digitalización y centralización de clínicas médicas.
 
@@ -110,7 +114,7 @@ medicare_pro/
 
 ### Diagrama Entidad-Relación
 
-> Ver imagen: `imagenes/diagrama entidad-relacion.png`
+![Diagrama Entidad Relación](imagenes/diagrama%20entidad-relacion.png)
 
 ### Esquema de Tablas
 
@@ -594,32 +598,32 @@ Las capturas corresponden al perfil **Administrador**. Los perfiles de Médico y
 ### Inicio de Sesión
 Pantalla de acceso con email y contraseña. Tras autenticarse, el sistema redirige al usuario a su panel según el rol asignado.
 
-`imagenes/login.png`
+![Inicio de Sesión](imagenes/login.png)
 
 ### Dashboard (Administrador)
 Panel de control con indicadores clave y accesos rápidos a los módulos principales.
 
-`imagenes/dashboard admin.png`
+![Dashboard del administrador](imagenes/dashboard%20admin.png)
 
 ### Gestión de Pacientes
 Listado completo del registro de pacientes con opciones de búsqueda, alta, edición y eliminación.
 
-`imagenes/Pacientes admin.png`
+![Gestión de pacientes](imagenes/Pacientes%20admin.png)
 
 ### Gestión de Citas
 Agenda médica con filtros por estado (`PENDIENTE`, `COMPLETADA`, `CANCELADA`) y acciones disponibles según el rol.
 
-`imagenes/citas admin.png`
+![Gestión de citas](imagenes/citas%20admin.png)
 
 ### Gestión de Usuarios
 Administración de cuentas del personal: creación, edición, foto de perfil y activación/desactivación.
 
-`imagenes/usuarios.png`
+![Gestión de usuarios](imagenes/usuarios.png)
 
 ### Log de Auditoría
 Registro paginado de la actividad del sistema para trazabilidad y seguridad.
 
-`imagenes/logs.png`
+![Log de auditoría](imagenes/logs.png)
 
 ---
 
