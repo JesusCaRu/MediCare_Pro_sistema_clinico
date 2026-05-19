@@ -594,32 +594,32 @@ Las capturas corresponden al perfil **Administrador**. Los perfiles de Médico y
 ### Inicio de Sesión
 Pantalla de acceso con email y contraseña. Tras autenticarse, el sistema redirige al usuario a su panel según el rol asignado.
 
-> `imagenes/login.png`
+`imagenes/login.png`
 
 ### Dashboard (Administrador)
 Panel de control con indicadores clave y accesos rápidos a los módulos principales.
 
-> `imagenes/dashboard admin.png`
+`imagenes/dashboard admin.png`
 
 ### Gestión de Pacientes
 Listado completo del registro de pacientes con opciones de búsqueda, alta, edición y eliminación.
 
-> `imagenes/Pacientes admin.png`
+`imagenes/Pacientes admin.png`
 
 ### Gestión de Citas
 Agenda médica con filtros por estado (`PENDIENTE`, `COMPLETADA`, `CANCELADA`) y acciones disponibles según el rol.
 
-> `imagenes/citas admin.png`
+`imagenes/citas admin.png`
 
 ### Gestión de Usuarios
 Administración de cuentas del personal: creación, edición, foto de perfil y activación/desactivación.
 
-> `imagenes/usuarios.png`
+`imagenes/usuarios.png`
 
 ### Log de Auditoría
 Registro paginado de la actividad del sistema para trazabilidad y seguridad.
 
-> `imagenes/logs.png`
+`imagenes/logs.png`
 
 ---
 
