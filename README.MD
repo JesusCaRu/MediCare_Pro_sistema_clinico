@@ -1,5 +1,9 @@
 # Documentación Técnica — MediCare Pro
 
+<p align="center">
+  <img src="imagenes/logoj.png" alt="MediCare Pro Logo" width="150" style="border-radius: 8px;">
+</p>
+
 ## Vista previa de la interfaz
 
 Capturas de pantalla de MediCare Pro para ver el aspecto visual de la aplicación. Las pantallas de gestión corresponden al perfil **Administrador**; médicos y recepcionistas comparten el mismo diseño, con menús y acciones limitados según su rol.
